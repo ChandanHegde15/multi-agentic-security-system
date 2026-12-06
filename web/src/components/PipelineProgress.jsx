@@ -21,7 +21,7 @@ export default function PipelineProgress({ scan }) {
   const stages = scan.stages || {};
 
   return (
-    <section className="panel" aria-labelledby="progress-title">
+    <section className="panel no-print" aria-labelledby="progress-title">
       <div className="panel-header">
         <h2 id="progress-title" className="panel-title">
           Pipeline Execution Progress — <span className="mono">{scan.project_name}</span>

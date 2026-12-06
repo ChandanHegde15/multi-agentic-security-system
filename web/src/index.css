@@ -684,3 +684,128 @@ tbody tr.selected {
   color: var(--text-primary);
   overflow-wrap: anywhere;
 }
+
+.panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 14mm 12mm;
+  }
+
+  :root {
+    color-scheme: light;
+    --bg-canvas: #ffffff;
+    --bg-surface: #ffffff;
+    --bg-elevated: #f8fafc;
+    --bg-input: #f8fafc;
+    --border-subtle: #cbd5e1;
+    --border-strong: #94a3b8;
+    --text-primary: #0f172a;
+    --text-secondary: #334155;
+    --text-muted: #475569;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    font-size: 10.5pt;
+    line-height: 1.4;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .app-shell {
+    max-width: none;
+    padding: 0;
+  }
+
+  .workspace-grid {
+    display: block;
+  }
+
+  .topbar {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    padding: 0.65rem 0.9rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .brand-icon {
+    background: #eff6ff;
+    border-color: #93c5fd;
+    color: #1d4ed8;
+  }
+
+  .panel,
+  .subcard,
+  .scan-config-item,
+  .reason-item {
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    color: #0f172a !important;
+    box-shadow: none !important;
+  }
+
+  .panel {
+    padding: 0.75rem 0.9rem;
+    border-radius: 6px;
+  }
+
+  .table-wrap {
+    overflow: visible !important;
+    border-color: #cbd5e1;
+  }
+
+  table {
+    width: 100%;
+    table-layout: fixed;
+    font-size: 8.8pt;
+  }
+
+  th,
+  td {
+    padding: 0.4rem 0.45rem;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr,
+  .print-pkg-card,
+  .scan-config-panel {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .badge {
+    white-space: normal;
+    border: 1px solid #94a3b8 !important;
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    font-size: 8pt;
+  }
+
+  code,
+  .mono {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+}
