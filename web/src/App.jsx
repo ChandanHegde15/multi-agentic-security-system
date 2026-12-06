@@ -14,6 +14,7 @@ import { fetchHealth, fetchScanDetail, fetchScans, submitScan } from './api';
 import AgentTabsView from './components/AgentTabsView';
 import PackageDetailView from './components/PackageDetailView';
 import PipelineProgress from './components/PipelineProgress';
+import ScanDetails from './components/ScanDetails';
 import ScanInputPanel from './components/ScanInputPanel';
 import { indexReportRows } from './reportUtils';
 
@@ -137,7 +138,7 @@ export default function App() {
           </div>
         </div>
 
-        <div className="health-pills">
+        <div className="health-pills no-print">
           {health ? (
             <>
               <span className="pill ok">
@@ -163,7 +164,7 @@ export default function App() {
 
       <main>
         {/* Real Aggregate KPI Cards */}
-        <section className="stats-grid" aria-label="Aggregate security metrics">
+        <section className="stats-grid no-print" aria-label="Aggregate security metrics">
           <div className="stat-card">
             <div className="stat-label">
               <span>Packages Analyzed</span>
@@ -203,7 +204,7 @@ export default function App() {
 
         <div className="workspace-grid">
           {/* Left Column: Input + Recent Activity */}
-          <div>
+          <div className="workspace-sidebar no-print">
             <ScanInputPanel health={health} onSubmit={handleStartScan} submitting={submitting} />
 
             <section className="panel" aria-labelledby="history-title">
@@ -266,6 +267,7 @@ export default function App() {
             ) : (
               <>
                 <PipelineProgress scan={activeScan} />
+                <ScanDetails scan={activeScan} health={health} />
                 {selectedRow && (
                   <PackageDetailView
                     row={selectedRow}

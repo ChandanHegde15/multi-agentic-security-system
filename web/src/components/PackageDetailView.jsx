@@ -14,7 +14,7 @@ export default function PackageDetailView({ row, verifierEnabled, onClose }) {
   const vb = ver ? verdictBadge(ver.verdict) : null;
 
   return (
-    <section className="panel" aria-labelledby="pkg-detail-title">
+    <section className="panel no-print" aria-labelledby="pkg-detail-title">
       <div className="panel-header">
         <div>
           <h2 id="pkg-detail-title" className="panel-title">
