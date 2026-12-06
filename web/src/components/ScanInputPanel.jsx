@@ -292,13 +292,15 @@ export default function ScanInputPanel({ health, onSubmit, submitting }) {
             <textarea
               id="pasted-text"
               name="text"
+              aria-describedby="pasted-text-hint"
               placeholder={'$ pip install reqeusts-hallucinated\n$ npm install strign-width'}
               value={text}
               onChange={(e) => setText(e.target.value)}
               spellCheck={false}
             />
-            <span className="hint">
-              Prefix shell commands with <code>$ </code> or wrap them in fenced Markdown code blocks.
+            <span id="pasted-text-hint" className="hint">
+              Start each command with <code className="mono">$ </code>, for example{' '}
+              <code className="mono">$ pip install requests</code> (or wrap commands in fenced Markdown code blocks).
             </span>
           </div>
         )}

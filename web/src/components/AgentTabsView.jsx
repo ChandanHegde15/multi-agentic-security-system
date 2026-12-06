@@ -61,7 +61,12 @@ export default function AgentTabsView({ scan, rows, selectedId, onSelect }) {
       </div>
 
       {activeTab === 'overview' && (
-        <PackageResultsTable rows={rows} selectedId={selectedId} onSelect={onSelect} />
+        <PackageResultsTable
+          rows={rows}
+          selectedId={selectedId}
+          onSelect={onSelect}
+          inputKind={scan.input_kind}
+        />
       )}
 
       {activeTab === 'agent1' && (

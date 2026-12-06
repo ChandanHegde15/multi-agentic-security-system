@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Info } from 'lucide-react';
 import { findingTone } from '../reportUtils';
 
-export default function PackageResultsTable({ rows, selectedId, onSelect }) {
+export default function PackageResultsTable({ rows, selectedId, onSelect, inputKind }) {
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
 
@@ -22,8 +22,19 @@ export default function PackageResultsTable({ rows, selectedId, onSelect }) {
 
   if (rows.length === 0) {
     return (
-      <div className="empty-state">
-        No dependencies were extracted from the submitted input.
+      <div className="empty-state" role="status">
+        <p style={{ margin: 0, color: 'var(--text-primary)', fontWeight: 500 }}>
+          No dependencies were extracted from the submitted input.
+        </p>
+        {inputKind === 'text' && (
+          <div className="alert alert-info" style={{ marginTop: '0.85rem', textAlign: 'left', marginBottom: 0 }}>
+            <Info size={16} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+            <div>
+              Each pasted command must start with <code className="mono">$ </code> so plain prose is not mistaken
+              for package names, for example <code className="mono">$ pip install requests</code>.
+            </div>
+          </div>
+        )}
       </div>
     );
   }
