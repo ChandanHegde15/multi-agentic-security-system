@@ -14,6 +14,7 @@ import { fetchHealth, fetchScanDetail, fetchScans, submitScan } from './api';
 import AgentTabsView from './components/AgentTabsView';
 import PackageDetailView from './components/PackageDetailView';
 import PipelineProgress from './components/PipelineProgress';
+import ScanDetails from './components/ScanDetails';
 import ScanInputPanel from './components/ScanInputPanel';
 import { indexReportRows } from './reportUtils';
 
@@ -266,6 +267,7 @@ export default function App() {
             ) : (
               <>
                 <PipelineProgress scan={activeScan} />
+                <ScanDetails scan={activeScan} health={health} />
                 {selectedRow && (
                   <PackageDetailView
                     row={selectedRow}
