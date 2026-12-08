@@ -14,7 +14,7 @@ const TABS = [
   { id: 'report', label: 'Final Report' },
 ];
 
-export default function AgentTabsView({ scan, rows, selectedId, onSelect }) {
+export default function AgentTabsView({ scan, rows, selectedId, onSelect, onViewReport }) {
   const [activeTab, setActiveTab] = useState('overview');
   const report = scan?.report;
   if (!report) return null;
@@ -36,13 +36,18 @@ export default function AgentTabsView({ scan, rows, selectedId, onSelect }) {
           Analysis Results &amp; Agent Outputs
         </h2>
         <div className="panel-actions no-print">
+          {onViewReport && (
+            <button type="button" className="btn btn-primary" onClick={onViewReport}>
+              View Printable Report
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-secondary"
             onClick={() => window.print()}
           >
             <Printer size={15} aria-hidden="true" />
-            Print Report
+            Print
           </button>
           <a
             className="btn btn-secondary"
@@ -50,7 +55,7 @@ export default function AgentTabsView({ scan, rows, selectedId, onSelect }) {
             download={`security-report-${scan.scan_id}.json`}
           >
             <Download size={15} aria-hidden="true" />
-            Export JSON Report
+            Export JSON
           </a>
         </div>
       </div>

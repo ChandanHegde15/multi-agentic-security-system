@@ -28,7 +28,12 @@ export function InteractiveDonutChart({ title, subtitle, segments, emptyText = '
 
   const radius = 54;
   const circumference = 2 * Math.PI * radius;
-  let cumulative = 0;
+  const slices = items.reduce((acc, seg, idx) => {
+    const start = acc.length > 0 ? acc[acc.length - 1].end : 0;
+    const frac = seg.value / total;
+    acc.push({ seg, idx, frac, start, end: start + frac });
+    return acc;
+  }, []);
 
   const activeItem = hovered !== null ? items[hovered] : null;
 
@@ -62,12 +67,10 @@ export function InteractiveDonutChart({ title, subtitle, segments, emptyText = '
             stroke="var(--chart-grid)"
             strokeWidth="18"
           />
-          {items.map((seg, idx) => {
-            const frac = seg.value / total;
+          {slices.map(({ seg, idx, frac, start }) => {
             const dash = frac * circumference;
             const gap = circumference - dash;
-            const offset = -cumulative * circumference;
-            cumulative += frac;
+            const offset = -start * circumference;
             const color = seg.color || PALETTE[idx % PALETTE.length];
             const isActive = hovered === idx;
             return (
