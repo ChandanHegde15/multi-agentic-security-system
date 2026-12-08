@@ -114,7 +114,7 @@ def test_signup_login_logout_session_and_password_hashing(tmp_path: Path):
     out = client.post("/api/auth/logout")
     assert out.status_code == 200
     assert client.get("/api/auth/me").status_code == 401
-    assert client.get("/api/scans", cookies={"mas_session": old_cookie}).status_code == 401
+    assert client.get("/api/scans", headers={"Authorization": f"Bearer {old_cookie}"}).status_code == 401
 
     # Invalid login rejected; valid login restores session
     bad_login = client.post("/api/auth/login", json={"email": "alice@example.com", "password": "WrongPassword1!"})
@@ -178,6 +178,8 @@ def test_user_data_isolation_across_scans_reports_and_deletes(tmp_path: Path):
     assert client_b.delete(f"/api/scans/{scan_id}").status_code == 403
 
     # User A's scan remains intact and User A can delete it cleanly
+    assert client_a.get("/api/scans", params={"search": "user-a", "variant": "R0", "status": "done"}).json()["scans"][0]["scan_id"] == scan_id
+    assert client_a.get("/api/scans", params={"variant": "LLM-G"}).json()["scans"] == []
     assert client_a.delete(f"/api/scans/{scan_id}").status_code == 200
     assert client_a.get(f"/api/scans/{scan_id}").status_code == 404
 

@@ -485,6 +485,16 @@ a:focus-visible,
   margin-bottom: 1.15rem;
 }
 
+.stats-grid-balanced {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
+  .stats-grid-balanced {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .stat-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
@@ -494,6 +504,8 @@ a:focus-visible,
   flex-direction: column;
   gap: 0.32rem;
   box-shadow: var(--shadow-sm);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .stat-label {
@@ -775,9 +787,8 @@ textarea {
   border-radius: 6px;
   font-size: 0.75rem;
   font-weight: 600;
-  white-space: normal;
+  white-space: nowrap;
   max-width: 100%;
-  overflow-wrap: anywhere;
 }
 
 .badge-verified { background: var(--status-ok-bg); color: var(--status-ok-text); border: 1px solid var(--status-ok-border); }
@@ -846,7 +857,6 @@ td {
   padding: 0.65rem 0.75rem;
   border-bottom: 1px solid var(--border-subtle);
   vertical-align: top;
-  overflow-wrap: anywhere;
 }
 
 th {
@@ -856,6 +866,7 @@ th {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 tbody tr {

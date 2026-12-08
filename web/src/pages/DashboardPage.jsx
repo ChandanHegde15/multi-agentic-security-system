@@ -107,7 +107,7 @@ export default function DashboardPage({ onNavigate }) {
       )}
 
       {/* Summary Cards */}
-      <section className="stats-grid" style={{ marginTop: '1.1rem' }} aria-label="User security metrics">
+      <section className="stats-grid stats-grid-balanced" style={{ marginTop: '1.1rem' }} aria-label="User security metrics">
         <div className="stat-card">
           <div className="stat-label">
             <span>Total Scans</span>

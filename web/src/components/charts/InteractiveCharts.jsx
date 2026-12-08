@@ -247,10 +247,10 @@ export function InteractiveActivityBarChart({ title, subtitle, series, emptyText
         )}
       </div>
 
-      <div style={{ width: '100%', overflowX: 'auto' }}>
+      <div style={{ width: '100%', overflowX: 'auto', minWidth: 0 }}>
         <svg
           viewBox={`0 0 ${chartW} ${chartH}`}
-          style={{ width: '100%', minWidth: Math.min(chartW, 320), height: 'auto', maxHeight: 190 }}
+          style={{ width: '100%', height: 'auto', maxHeight: 190, display: 'block' }}
           role="img"
           aria-label={title}
         >
