@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { fetchHealth } from './api';
 import AppShell from './components/layout/AppShell';
 import { useAuth } from './context/hooks';
+import DashboardPage from './pages/DashboardPage';
 import LandingPage from './pages/LandingPage';
 import LoginPage from './pages/LoginPage';
 import ProfilePage from './pages/ProfilePage';
@@ -81,9 +82,10 @@ export default function App() {
 
   return (
     <AppShell activePage={route.page} pageTitle={title} health={health} onNavigate={navigate}>
+      {route.page === 'dashboard' && <DashboardPage onNavigate={navigate} />}
       {route.page === 'profile' && <ProfilePage />}
       {route.page === 'settings' && <SettingsPage health={health} />}
-      {route.page !== 'profile' && route.page !== 'settings' && (
+      {route.page !== 'dashboard' && route.page !== 'profile' && route.page !== 'settings' && (
         <section className="panel">
           <h2 className="panel-title">{title}</h2>
           <p className="hint" style={{ marginTop: '0.5rem' }}>
