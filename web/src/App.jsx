@@ -4,7 +4,9 @@ import AppShell from './components/layout/AppShell';
 import { useAuth } from './context/hooks';
 import DashboardPage from './pages/DashboardPage';
 import LandingPage from './pages/LandingPage';
+import LiveAnalysisPage from './pages/LiveAnalysisPage';
 import LoginPage from './pages/LoginPage';
+import NewAnalysisPage from './pages/NewAnalysisPage';
 import ProfilePage from './pages/ProfilePage';
 import SettingsPage from './pages/SettingsPage';
 import SignupPage from './pages/SignupPage';
@@ -83,16 +85,22 @@ export default function App() {
   return (
     <AppShell activePage={route.page} pageTitle={title} health={health} onNavigate={navigate}>
       {route.page === 'dashboard' && <DashboardPage onNavigate={navigate} />}
+      {route.page === 'analyze' && <NewAnalysisPage health={health} onNavigate={navigate} />}
+      {route.page === 'live' && <LiveAnalysisPage scanId={route.scanId} health={health} onNavigate={navigate} />}
       {route.page === 'profile' && <ProfilePage />}
       {route.page === 'settings' && <SettingsPage health={health} />}
-      {route.page !== 'dashboard' && route.page !== 'profile' && route.page !== 'settings' && (
-        <section className="panel">
-          <h2 className="panel-title">{title}</h2>
-          <p className="hint" style={{ marginTop: '0.5rem' }}>
-            Workspace shell ready for {user.full_name}.
-          </p>
-        </section>
-      )}
+      {route.page !== 'dashboard' &&
+        route.page !== 'analyze' &&
+        route.page !== 'live' &&
+        route.page !== 'profile' &&
+        route.page !== 'settings' && (
+          <section className="panel">
+            <h2 className="panel-title">{title}</h2>
+            <p className="hint" style={{ marginTop: '0.5rem' }}>
+              Workspace shell ready for {user.full_name}.
+            </p>
+          </section>
+        )}
     </AppShell>
   );
 }
