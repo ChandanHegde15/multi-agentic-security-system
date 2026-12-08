@@ -8,6 +8,8 @@ import LiveAnalysisPage from './pages/LiveAnalysisPage';
 import LoginPage from './pages/LoginPage';
 import NewAnalysisPage from './pages/NewAnalysisPage';
 import ProfilePage from './pages/ProfilePage';
+import RecentScansPage from './pages/RecentScansPage';
+import ReportsPage from './pages/ReportsPage';
 import ScanResultsPage from './pages/ScanResultsPage';
 import SettingsPage from './pages/SettingsPage';
 import SignupPage from './pages/SignupPage';
@@ -88,22 +90,23 @@ export default function App() {
       {route.page === 'dashboard' && <DashboardPage onNavigate={navigate} />}
       {route.page === 'analyze' && <NewAnalysisPage health={health} onNavigate={navigate} />}
       {route.page === 'live' && <LiveAnalysisPage scanId={route.scanId} health={health} onNavigate={navigate} />}
+      {route.page === 'scans' && <RecentScansPage onNavigate={navigate} />}
       {route.page === 'scan-detail' && <ScanResultsPage scanId={route.scanId} health={health} onNavigate={navigate} />}
+      {route.page === 'reports' && <ReportsPage health={health} onNavigate={navigate} />}
+      {route.page === 'report-detail' && <ReportsPage scanId={route.scanId} health={health} onNavigate={navigate} />}
       {route.page === 'profile' && <ProfilePage />}
       {route.page === 'settings' && <SettingsPage health={health} />}
-      {route.page !== 'dashboard' &&
-        route.page !== 'analyze' &&
-        route.page !== 'live' &&
-        route.page !== 'scan-detail' &&
-        route.page !== 'profile' &&
-        route.page !== 'settings' && (
-          <section className="panel">
-            <h2 className="panel-title">{title}</h2>
-            <p className="hint" style={{ marginTop: '0.5rem' }}>
-              Workspace shell ready for {user.full_name}.
-            </p>
-          </section>
-        )}
+      {route.page === 'not-found' && (
+        <section className="panel">
+          <h2 className="panel-title">Page Not Found</h2>
+          <p className="hint" style={{ margin: '0.5rem 0 1rem' }}>
+            The requested route does not exist.
+          </p>
+          <button type="button" className="btn btn-primary" onClick={() => navigate('/dashboard')}>
+            Return to Dashboard
+          </button>
+        </section>
+      )}
     </AppShell>
   );
 }
