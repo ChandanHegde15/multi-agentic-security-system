@@ -40,6 +40,20 @@ def no_network(monkeypatch):
     monkeypatch.setattr(urllib.request.OpenerDirector, "open", refuse)
 
 
+def _auth_signup(client: TestClient, email: str = "analyst@example.com", name: str = "Analyst One") -> TestClient:
+    res = client.post(
+        "/api/auth/signup",
+        json={
+            "full_name": name,
+            "email": email,
+            "password": "Password123!",
+            "confirm_password": "Password123!",
+        },
+    )
+    assert res.status_code == 201, res.text
+    return client
+
+
 @pytest.fixture
 def client(tmp_path: Path):
     store = EvidenceStore.load(FIX / "evidence" / "v1")
@@ -49,7 +63,7 @@ def client(tmp_path: Path):
         evidence_source="fixture",
         snapshot_dir=FIX / "registry_snapshot",
     )
-    return TestClient(create_app(svc))
+    return _auth_signup(TestClient(create_app(svc)))
 
 
 def _poll_done(client: TestClient, scan_id: str, timeout_s: float = 10.0) -> dict:
@@ -176,7 +190,7 @@ def test_git_url_scan_with_recorded_fetcher(tmp_path: Path):
         snapshot_dir=FIX / "registry_snapshot",
         git_fetcher_factory=FakeFetcher,
     )
-    c = TestClient(create_app(svc))
+    c = _auth_signup(TestClient(create_app(svc)), email="git@example.com")
     res = c.post(
         "/api/scans",
         data={"git_url": "https://github.com/org/repo", "variant": "R0", "registry_mode": "snapshot", "wait": "true"},
@@ -200,7 +214,7 @@ def test_llm_variant_with_fake_client_and_verifier_rejection(tmp_path: Path):
         snapshot_dir=FIX / "registry_snapshot",
         llm_client_factory=lambda _v: UnsafeFakeLLM(),
     )
-    c = TestClient(create_app(svc))
+    c = _auth_signup(TestClient(create_app(svc)), email="llm@example.com")
     pkg_json = json.dumps({"dependencies": {"strign-width": "1.0.0"}}).encode("utf-8")
     res = c.post(
         "/api/scans",
@@ -311,7 +325,7 @@ def test_no_secrets_file_is_read_and_api_keys_are_ignored(tmp_path: Path, monkey
         snapshot_dir=FIX / "registry_snapshot",
         ollama_probe=lambda: None,
     )
-    c = TestClient(create_app(svc))
+    c = _auth_signup(TestClient(create_app(svc)), email="nosecrets@example.com")
     llm = c.get("/api/health").json()["llm"]
     res = c.post("/api/scans", data={"text": "pip install requests", "variant": "LLM-G"})
     assert not any(".env" in name for name in opened), opened
@@ -340,7 +354,7 @@ def test_llm_modes_use_the_built_in_local_model_without_any_setting(tmp_path: Pa
 @pytest.mark.parametrize("installed, expected", [(None, "Ollama is not running"), ([], "ollama pull qwen2.5:7b")])
 def test_llm_modes_explain_what_to_do_when_the_local_model_is_missing(tmp_path: Path, monkeypatch, installed, expected):
     monkeypatch.delenv("AGENT4_OLLAMA_MODEL", raising=False)
-    c = TestClient(create_app(_local_service(tmp_path, installed)))
+    c = _auth_signup(TestClient(create_app(_local_service(tmp_path, installed))), email="missing@example.com")
     assert c.get("/api/health").json()["llm"]["local_model_ready"] is False
     for variant in ("LLM-G", "LLM-U"):
         res = c.post("/api/scans", data={"text": "$ pip install requests", "variant": variant})

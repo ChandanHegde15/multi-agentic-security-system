@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { AlertCircle, FileCode2, FolderGit2, Play, Sparkles, Upload, X } from 'lucide-react';
+import { AlertCircle, FileCode2, FolderGit2, Lock, Play, Sparkles, Upload, X } from 'lucide-react';
 
 const ALLOWED_EXTS = new Set([
   '.txt', '.in', '.json', '.py', '.pyw',
@@ -27,8 +27,6 @@ export default function ScanInputPanel({ health, onSubmit, submitting }) {
   const [gitUrl, setGitUrl] = useState('');
   const [variant, setVariant] = useState('R0');
   const [registryMode, setRegistryMode] = useState('snapshot');
-  const [evidenceCutoff, setEvidenceCutoff] = useState('');
-  const [verifierEnabled, setVerifierEnabled] = useState(true);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState('');
   const fileInputRef = useRef(null);
@@ -113,12 +111,10 @@ export default function ScanInputPanel({ health, onSubmit, submitting }) {
       setError('Paste code imports or prompted install commands (e.g. "$ pip install requests") before running.');
       return;
     }
-    if (registryMode === 'live' && evidenceCutoff) {
-      setError('Live registry mode cannot be used with an evidence cut-off date. Switch Registry Mode to "snapshot" or clear the cut-off date.');
-      return;
-    }
     if (variant !== 'R0' && !llmConfigured) {
-      setError(`Variant ${variant} runs a local model on this computer. Start Ollama and run "ollama pull ${health?.llm?.local_model || 'qwen2.5:7b'}" once, or switch to R0 (Deterministic Rules).`);
+      setError(
+        `Variant ${variant} runs a local model on this computer. Start Ollama and run "ollama pull ${health?.llm?.local_model || 'qwen2.5:7b'}" once, or switch to R0 (Deterministic Rules).`
+      );
       return;
     }
 
@@ -130,8 +126,6 @@ export default function ScanInputPanel({ health, onSubmit, submitting }) {
         gitUrl: inputMode === 'git' ? gitUrl.trim() : '',
         variant,
         registryMode,
-        evidenceCutoff: evidenceCutoff || null,
-        verifierEnabled,
       });
     } catch (err) {
       setError(err.message || 'Could not start dependency scan.');
@@ -143,7 +137,7 @@ export default function ScanInputPanel({ health, onSubmit, submitting }) {
       <div className="panel-header">
         <h2 id="scan-form-title" className="panel-title">
           <Upload size={18} aria-hidden="true" />
-          New Dependency Scan
+          Select Dependency Input Source
         </h2>
         <button type="button" className="btn btn-secondary" onClick={loadDemoSample}>
           <Sparkles size={14} aria-hidden="true" />
@@ -160,7 +154,7 @@ export default function ScanInputPanel({ health, onSubmit, submitting }) {
           onClick={() => { setInputMode('files'); setError(''); }}
         >
           <Upload size={14} aria-hidden="true" />
-          Files / ZIP
+          Upload Folder / Files / ZIP
         </button>
         <button
           type="button"
@@ -170,7 +164,7 @@ export default function ScanInputPanel({ health, onSubmit, submitting }) {
           onClick={() => { setInputMode('git'); setError(''); }}
         >
           <FolderGit2 size={14} aria-hidden="true" />
-          GitHub URL
+          GitHub Repository URL
         </button>
         <button
           type="button"
@@ -281,7 +275,7 @@ export default function ScanInputPanel({ health, onSubmit, submitting }) {
               spellCheck={false}
             />
             <span className="hint">
-              Downloaded in memory as a ZIP archive; never cloned or executed.
+              Downloaded in memory as a ZIP archive; never cloned, installed, or executed.
             </span>
           </div>
         )}
@@ -307,7 +301,7 @@ export default function ScanInputPanel({ health, onSubmit, submitting }) {
 
         <div className="form-row">
           <div className="form-group">
-            <label htmlFor="variant-select">Agent 4 Recommender</label>
+            <label htmlFor="variant-select">Agent 4 Recommender Mode</label>
             <select
               id="variant-select"
               name="variant"
@@ -325,7 +319,7 @@ export default function ScanInputPanel({ health, onSubmit, submitting }) {
           </div>
 
           <div className="form-group">
-            <label htmlFor="registry-select">Agent 2 Registry Mode</label>
+            <label htmlFor="registry-select">Agent 2 Registry Lookup Mode</label>
             <select
               id="registry-select"
               name="registry_mode"
@@ -339,31 +333,16 @@ export default function ScanInputPanel({ health, onSubmit, submitting }) {
           </div>
         </div>
 
-        <div className="form-group">
-          <label htmlFor="cutoff-date">Evidence Cut-off Date (optional)</label>
-          <input
-            id="cutoff-date"
-            name="evidence_cutoff"
-            type="date"
-            value={evidenceCutoff}
-            onChange={(e) => setEvidenceCutoff(e.target.value)}
-          />
-          <span className="hint">Hides evidence published on/after this date (for temporal hold-out demos).</span>
+        <div className="alert alert-info" style={{ marginBottom: '1rem' }}>
+          <Lock size={15} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+          <span>
+            <strong>Mandatory Verification Gate:</strong> Agent 5 deterministic verification automatically checks
+            every recommendation on the backend and cannot be bypassed. Uploaded dependencies are never executed or
+            installed.
+          </span>
         </div>
 
-        <div className="checkbox-row">
-          <input
-            id="verifier-toggle"
-            type="checkbox"
-            checked={verifierEnabled}
-            onChange={(e) => setVerifierEnabled(e.target.checked)}
-          />
-          <label htmlFor="verifier-toggle" style={{ margin: 0, color: 'var(--text-primary)' }}>
-            Enforce Agent 5 Deterministic Verifier Gate
-          </label>
-        </div>
-
-        <button type="submit" className="btn btn-primary" disabled={submitting}>
+        <button type="submit" className="btn btn-primary btn-full" disabled={submitting}>
           <Play size={16} aria-hidden="true" />
           {submitting ? 'Starting Multi-Agent Scan...' : 'Start Dependency Analysis'}
         </button>

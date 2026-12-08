@@ -32,6 +32,19 @@ from multi_agentic_security.evidence_store import EvidenceStore
 from multi_agentic_security.pipeline import BudgetedLLMClient, CachingLLMClient, PipelineConfig, build_graph, guardrails
 from multi_agentic_security.pipeline.graph import PIPELINE_VERSION, STAGES
 
+from .auth import (
+    AuthenticationError,
+    AuthValidationError,
+    ForbiddenError,
+    REMEMBER_ME_TTL_SECONDS,
+    SESSION_TTL_SECONDS,
+    generate_session_token,
+    hash_password,
+    normalize_email,
+    validate_full_name,
+    validate_password_strength,
+    verify_password,
+)
 from .storage import ScanStore
 
 PIPELINE_STAGES = ("extract", "registry", "risk", "recommend", "verify", "report")
@@ -296,9 +309,122 @@ class ScanService:
             f"Variant {variant} has no local model name. Use R0 (deterministic rules)."
         )
 
+    # ------------------------------------------------------------------ authentication & profile
+
+    def signup(
+        self,
+        *,
+        full_name: str,
+        email: str,
+        password: str,
+        confirm_password: Optional[str] = None,
+        organization: str = "",
+        role: str = "Security Engineer",
+        remember_me: bool = False,
+    ) -> dict[str, Any]:
+        clean_name = validate_full_name(full_name)
+        clean_email = normalize_email(email)
+        clean_pw = validate_password_strength(password, confirm_password)
+        clean_org = " ".join((organization or "").strip().split())[:100]
+        clean_role = " ".join((role or "Security Engineer").strip().split())[:60] or "Security Engineer"
+
+        pw_hash = hash_password(clean_pw)
+        user, adopted_legacy = self.store.create_user(
+            full_name=clean_name,
+            email=clean_email,
+            password_hash=pw_hash,
+            organization=clean_org,
+            role=clean_role,
+        )
+        raw_token = generate_session_token()
+        ttl = REMEMBER_ME_TTL_SECONDS if remember_me else SESSION_TTL_SECONDS
+        session_info = self.store.create_session(user["user_id"], raw_token, ttl_seconds=ttl, remember_me=remember_me)
+        return {
+            "user": user,
+            "adopted_legacy_scans": adopted_legacy,
+            "session_expires_at": session_info["expires_at"],
+            "_raw_token": raw_token,
+            "_ttl_seconds": ttl,
+            "_remember_me": remember_me,
+        }
+
+    def login(self, *, email: str, password: str, remember_me: bool = False) -> dict[str, Any]:
+        clean_email = normalize_email(email)
+        if not isinstance(password, str) or not password:
+            raise AuthValidationError("Password is required.")
+        user_row = self.store.get_user_by_email(clean_email)
+        if user_row is None or not verify_password(password, user_row["password_hash"]):
+            raise AuthenticationError("Invalid email or password.")
+        user = {k: v for k, v in user_row.items() if k != "password_hash"}
+        raw_token = generate_session_token()
+        ttl = REMEMBER_ME_TTL_SECONDS if remember_me else SESSION_TTL_SECONDS
+        session_info = self.store.create_session(user["user_id"], raw_token, ttl_seconds=ttl, remember_me=remember_me)
+        return {
+            "user": user,
+            "session_expires_at": session_info["expires_at"],
+            "_raw_token": raw_token,
+            "_ttl_seconds": ttl,
+            "_remember_me": remember_me,
+        }
+
+    def authenticate_session(self, raw_token: Optional[str]) -> dict[str, Any]:
+        if not raw_token:
+            raise AuthenticationError("Authentication required. Please sign in.")
+        user = self.store.authenticate_session(raw_token)
+        if user is None:
+            raise AuthenticationError("Session has expired or is invalid. Please sign in again.")
+        return user
+
+    def logout(self, raw_token: Optional[str]) -> None:
+        if raw_token:
+            self.store.revoke_session(raw_token)
+
+    def update_profile(
+        self,
+        user_id: str,
+        *,
+        full_name: Optional[str] = None,
+        organization: Optional[str] = None,
+        role: Optional[str] = None,
+        theme_preference: Optional[str] = None,
+    ) -> dict[str, Any]:
+        clean_name = validate_full_name(full_name) if full_name is not None else None
+        clean_org = " ".join(organization.strip().split())[:100] if organization is not None else None
+        clean_role = (" ".join(role.strip().split())[:60] or "Security Engineer") if role is not None else None
+        clean_theme: Optional[str] = None
+        if theme_preference is not None:
+            if theme_preference not in ("dark", "light"):
+                raise AuthValidationError("Theme preference must be 'dark' or 'light'.")
+            clean_theme = theme_preference
+        updated = self.store.update_user_profile(
+            user_id,
+            full_name=clean_name,
+            organization=clean_org,
+            role=clean_role,
+            theme_preference=clean_theme,
+        )
+        if updated is None:
+            raise AuthenticationError("User account no longer exists.")
+        return updated
+
+    def change_password(
+        self,
+        user_id: str,
+        *,
+        current_password: str,
+        new_password: str,
+        confirm_password: Optional[str] = None,
+    ) -> None:
+        existing_hash = self.store.get_user_password_hash(user_id)
+        if not existing_hash or not verify_password(current_password, existing_hash):
+            raise AuthenticationError("Current password is incorrect.")
+        clean_new = validate_password_strength(new_password, confirm_password)
+        self.store.update_user_password(user_id, hash_password(clean_new))
+
     def submit_scan(
         self,
         *,
+        user_id: Optional[str] = None,
         project_name: Optional[str] = None,
         uploaded_files: Optional[list[tuple[str, bytes]]] = None,
         pasted_text: Optional[str] = None,
@@ -309,6 +435,9 @@ class ScanService:
         verifier_enabled: bool = True,
         wait: bool = False,
     ) -> dict[str, Any]:
+        # Agent 5 deterministic verification is mandatory and cannot be bypassed by callers.
+        _ = verifier_enabled
+        mandatory_verifier = True
         if variant not in ("R0", "LLM-G", "LLM-U"):
             raise InputValidationError(f"Unsupported recommender variant {variant!r}; choose R0, LLM-G, or LLM-U.")
         if registry_mode not in ("snapshot", "off", "live"):
@@ -437,6 +566,7 @@ class ScanService:
         created_at = _utc_now().isoformat()
         self.store.create_scan({
             "scan_id": scan_id,
+            "user_id": user_id,
             "project_id": project_id,
             "project_name": display_name,
             "input_kind": input_kind,
@@ -444,7 +574,7 @@ class ScanService:
             "variant": variant,
             "registry_mode": registry_mode,
             "evidence_cutoff": cutoff_dt.isoformat() if cutoff_dt else None,
-            "verifier_enabled": verifier_enabled,
+            "verifier_enabled": mandatory_verifier,
             "status": "running",
             "current_stage": "extract",
             "stages": initial_stages,
@@ -462,7 +592,7 @@ class ScanService:
         else:
             self._executor.submit(self._execute_scan, scan_id, cfg)
 
-        return self.get_scan_detail(scan_id)
+        return self.get_scan_detail(scan_id, user_id=user_id)
 
     def _execute_scan(self, scan_id: str, cfg: PipelineConfig) -> None:
         stages = {s: "pending" for s in PIPELINE_STAGES}
@@ -565,10 +695,12 @@ class ScanService:
         if guardrails.find_secret(text) is None:
             (run_dir / "RUN_RECORD.json").write_text(text, encoding="utf-8")
 
-    def get_scan_detail(self, scan_id: str) -> Optional[dict[str, Any]]:
+    def get_scan_detail(self, scan_id: str, *, user_id: Optional[str] = None) -> Optional[dict[str, Any]]:
         rec = self.store.get_scan(scan_id)
         if rec is None:
             return None
+        if user_id is not None and rec.get("user_id") != user_id:
+            raise ForbiddenError("You do not have permission to access this scan.")
         rec.pop("_run_dir", None)
         if rec["status"] == "done":
             rec["report"] = self.store.get_report(scan_id)
@@ -576,11 +708,43 @@ class ScanService:
             rec["report"] = None
         return rec
 
-    def list_scans_and_stats(self, limit: int = 25) -> dict[str, Any]:
-        return {
-            "stats": self.store.dashboard_stats(),
-            "scans": self.store.list_scans(limit=limit),
+    def list_scans_and_stats(
+        self,
+        *,
+        user_id: Optional[str] = None,
+        limit: int = 25,
+        status: Optional[str] = None,
+        variant: Optional[str] = None,
+        registry_mode: Optional[str] = None,
+        search: Optional[str] = None,
+    ) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "stats": self.store.dashboard_stats(user_id=user_id),
+            "scans": self.store.list_scans(
+                user_id=user_id,
+                limit=limit,
+                status=status,
+                variant=variant,
+                registry_mode=registry_mode,
+                search=search,
+            ),
         }
+        if user_id is not None:
+            payload["analytics"] = self.store.user_analytics(user_id)
+        return payload
 
-    def export_report(self, scan_id: str) -> Optional[dict[str, Any]]:
+    def export_report(self, scan_id: str, *, user_id: Optional[str] = None) -> Optional[dict[str, Any]]:
+        rec = self.store.get_scan(scan_id)
+        if rec is None:
+            return None
+        if user_id is not None and rec.get("user_id") != user_id:
+            raise ForbiddenError("You do not have permission to export this scan report.")
         return self.store.get_report(scan_id)
+
+    def delete_scan(self, scan_id: str, *, user_id: str) -> bool:
+        rec = self.store.get_scan(scan_id)
+        if rec is None:
+            return False
+        if rec.get("user_id") != user_id:
+            raise ForbiddenError("You do not have permission to delete this scan.")
+        return self.store.delete_scan(scan_id, user_id)

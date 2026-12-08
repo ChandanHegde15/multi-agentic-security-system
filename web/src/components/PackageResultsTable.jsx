@@ -1,14 +1,19 @@
 import { useMemo, useState } from 'react';
-import { Info } from 'lucide-react';
+import { ArrowUpDown, ChevronLeft, ChevronRight, Info } from 'lucide-react';
 import { findingTone } from '../reportUtils';
+
+const STATUS_RANK = { rejected: 0, suspicious: 1, not_found: 2, needs_review: 3, verified: 4 };
 
 export default function PackageResultsTable({ rows, selectedId, onSelect, inputKind }) {
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [sortBy, setSortBy] = useState('default');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return rows.filter((row) => {
+    const list = rows.filter((row) => {
       if (statusFilter !== 'all' && row.statusInfo.key !== statusFilter) return false;
       if (!q) return true;
       return (
@@ -18,7 +23,27 @@ export default function PackageResultsTable({ rows, selectedId, onSelect, inputK
         (row.rec?.action || '').toLowerCase().includes(q)
       );
     });
-  }, [rows, query, statusFilter]);
+
+    if (sortBy === 'name') {
+      return [...list].sort((a, b) => a.name.localeCompare(b.name));
+    }
+    if (sortBy === 'severity') {
+      return [...list].sort(
+        (a, b) => (STATUS_RANK[a.statusInfo.key] ?? 9) - (STATUS_RANK[b.statusInfo.key] ?? 9)
+      );
+    }
+    if (sortBy === 'evidence') {
+      return [...list].sort(
+        (a, b) => (b.reg?.evidence_ids?.length || 0) - (a.reg?.evidence_ids?.length || 0)
+      );
+    }
+    return list;
+  }, [rows, query, statusFilter, sortBy]);
+
+  const effectiveSize = pageSize === 'all' ? Math.max(1, filtered.length) : pageSize;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / effectiveSize));
+  const currentPage = Math.min(page, totalPages);
+  const visibleRows = filtered.slice((currentPage - 1) * effectiveSize, currentPage * effectiveSize);
 
   if (rows.length === 0) {
     return (
@@ -48,32 +73,58 @@ export default function PackageResultsTable({ rows, selectedId, onSelect, inputK
             aria-label="Filter packages by name, ecosystem, or action"
             placeholder="Filter packages (name, ecosystem, action)..."
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
           />
         </search>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <label htmlFor="status-filter" style={{ margin: 0 }}>Status:</label>
-          <select
-            id="status-filter"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            style={{ width: 'auto' }}
-          >
-            <option value="all">All ({rows.length})</option>
-            <option value="verified">Verified</option>
-            <option value="suspicious">Suspicious</option>
-            <option value="not_found">Not Found</option>
-            <option value="needs_review">Needs Review</option>
-            <option value="rejected">Rejected</option>
-          </select>
+
+        <div className="panel-actions">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+            <label htmlFor="status-filter" style={{ margin: 0 }}>Status:</label>
+            <select
+              id="status-filter"
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setPage(1);
+              }}
+              style={{ width: 'auto' }}
+            >
+              <option value="all">All ({rows.length})</option>
+              <option value="verified">Verified</option>
+              <option value="suspicious">Suspicious</option>
+              <option value="not_found">Not Found</option>
+              <option value="needs_review">Needs Review</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+            <ArrowUpDown size={14} aria-hidden="true" />
+            <label htmlFor="sort-select" style={{ margin: 0 }}>Sort:</label>
+            <select
+              id="sort-select"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              style={{ width: 'auto' }}
+            >
+              <option value="default">Manifest Order</option>
+              <option value="severity">Risk Severity</option>
+              <option value="name">Package Name</option>
+              <option value="evidence">Evidence Count</option>
+            </select>
+          </div>
         </div>
       </div>
 
       <div className="alert alert-info" style={{ marginBottom: '0.8rem' }}>
         <Info size={15} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
         <span>
-          Click any package row to inspect full evidence, deterministic Agent 5 checks, and AI vs. rule reasoning.
-          Packages marked <strong>Not Found</strong> are absent from the registry lookup and are not labeled confirmed malicious without malware evidence.
+          Click any package row to inspect full evidence, Agent 4 remediation details, and all 10 Agent 5 deterministic
+          checks. Packages marked <strong>Not Found</strong> are absent from registry lookup and are not labeled
+          confirmed malicious without malware evidence.
         </span>
       </div>
 
@@ -91,7 +142,7 @@ export default function PackageResultsTable({ rows, selectedId, onSelect, inputK
             </tr>
           </thead>
           <tbody>
-            {filtered.map((row) => {
+            {visibleRows.map((row) => {
               const findings = row.risk?.findings || [];
               const targetLabel = row.rec?.target
                 ? `${row.rec.target.package.name_normalized}${row.rec.target.version ? `@${row.rec.target.version}` : ''}`
@@ -147,6 +198,56 @@ export default function PackageResultsTable({ rows, selectedId, onSelect, inputK
           </tbody>
         </table>
       </div>
+
+      {filtered.length > 25 && (
+        <div className="toolbar" style={{ marginTop: '0.8rem', marginBottom: 0 }}>
+          <span className="hint">
+            Showing {(currentPage - 1) * effectiveSize + 1}–{Math.min(currentPage * effectiveSize, filtered.length)} of{' '}
+            {filtered.length} dependencies
+          </span>
+          <div className="panel-actions">
+            <select
+              aria-label="Rows per page"
+              value={String(pageSize)}
+              onChange={(e) => {
+                const v = e.target.value;
+                setPageSize(v === 'all' ? 'all' : Number(v));
+                setPage(1);
+              }}
+              style={{ width: 'auto' }}
+            >
+              <option value="25">25 / page</option>
+              <option value="50">50 / page</option>
+              <option value="all">Show All</option>
+            </select>
+            {pageSize !== 'all' && totalPages > 1 && (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={currentPage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  <ChevronLeft size={14} aria-hidden="true" />
+                  Prev
+                </button>
+                <span className="hint mono">
+                  {currentPage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={currentPage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                >
+                  Next
+                  <ChevronRight size={14} aria-hidden="true" />
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

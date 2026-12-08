@@ -8,7 +8,7 @@ function checkTone(result) {
   return 'neutral';
 }
 
-export default function PackageDetailView({ row, verifierEnabled, onClose }) {
+export default function PackageDetailView({ row, onClose }) {
   if (!row) return null;
   const { dep, reg, risk, rec, ver, statusInfo } = row;
   const vb = ver ? verdictBadge(ver.verdict) : null;
@@ -154,11 +154,9 @@ export default function PackageDetailView({ row, verifierEnabled, onClose }) {
             Independent Verification Checks (Agent 5 — Deterministic)
           </h3>
           {vb && (
-            <p style={{ margin: '0 0 0.6rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <p style={{ margin: '0 0 0.6rem', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
               <span className={`badge badge-${vb.tone}`}>{vb.label}</span>
-              {!verifierEnabled && (
-                <span className="hint">(Verifier gate toggled off for comparison; Agent 5 audit still shown)</span>
-              )}
+              <span className="hint">(Mandatory Agent 5 verification gate enforced)</span>
             </p>
           )}
           <div>
